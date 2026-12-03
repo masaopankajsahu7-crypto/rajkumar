@@ -1,0 +1,1014 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>M-BizDesk Architecture Review Documentation Portal</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <style>
+    :root {
+      --red: #e31837;
+      --ink: #111827;
+      --muted: #667085;
+      --line: #d9e2ef;
+      --soft: #f5f7fb;
+      --panel: #ffffff;
+      --blue: #005feb;
+      --green: #00875a;
+      --amber: #b76e00;
+      --shadow: 0 10px 30px rgba(16, 24, 40, .08);
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", Arial, sans-serif;
+      color: var(--ink);
+      background: #eef2f7;
+      line-height: 1.55;
+    }
+    a { color: inherit; text-decoration: none; }
+    .layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow: auto;
+      background: #0f172a;
+      color: #e5e7eb;
+      padding: 18px 16px;
+      border-right: 1px solid rgba(255,255,255,.08);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 6px 4px 18px; }
+    .brand-mark { width: 36px; height: 36px; border-radius: 8px; background: var(--red); display: grid; place-items: center; font-weight: 800; }
+    .brand small { display: block; color: #9ca3af; font-size: 12px; }
+    .search { position: sticky; top: 0; padding-bottom: 12px; background: #0f172a; z-index: 2; }
+    .search input {
+      width: 100%;
+      border: 1px solid #334155;
+      border-radius: 999px;
+      background: #111c31;
+      color: white;
+      padding: 10px 14px;
+      outline: none;
+    }
+    nav details { border-top: 1px solid rgba(255,255,255,.07); }
+    nav summary {
+      cursor: pointer;
+      padding: 11px 4px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      list-style: none;
+    }
+    nav summary::-webkit-details-marker { display: none; }
+    nav summary::after { content: "+"; float: right; color: #94a3b8; }
+    nav details[open] summary::after { content: "-"; }
+    nav a { display: block; padding: 7px 10px; border-radius: 6px; color: #cbd5e1; font-size: 13px; }
+    nav a:hover, nav a.active { background: rgba(227,24,55,.16); color: white; }
+    main { min-width: 0; }
+    .hero {
+      padding: 28px 32px;
+      background: linear-gradient(135deg, #ffffff 0%, #fdf2f4 55%, #eef4ff 100%);
+      border-bottom: 1px solid var(--line);
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 32px; letter-spacing: 0; }
+    .hero p { margin: 0; color: var(--muted); max-width: 980px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+    .pill { border: 1px solid var(--line); background: white; border-radius: 999px; padding: 6px 11px; font-size: 12px; color: #344054; }
+    .content { padding: 24px 32px 48px; }
+    section.doc-section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      margin: 0 0 18px;
+      overflow: hidden;
+    }
+    section.doc-section > header {
+      padding: 18px 20px;
+      background: #fff;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: flex-start;
+    }
+    h2 { margin: 0; font-size: 22px; }
+    h3 { margin: 22px 0 10px; font-size: 17px; }
+    h4 { margin: 16px 0 8px; font-size: 14px; color: #344054; }
+    .section-body { padding: 18px 20px 22px; }
+    .grid { display: grid; gap: 14px; }
+    .grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 14px;
+    }
+    .card strong { display: block; margin-bottom: 4px; }
+    .muted { color: var(--muted); }
+    .flag { display: inline-block; border-radius: 999px; padding: 3px 8px; font-size: 12px; font-weight: 700; }
+    .flag.ok { background: #e6f6ef; color: var(--green); }
+    .flag.warn { background: #fff5df; color: var(--amber); }
+    .flag.risk { background: #fff1f3; color: var(--red); }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 9px 10px; }
+    th { background: #f8fafc; color: #344054; font-size: 12px; text-transform: uppercase; letter-spacing: .02em; }
+    tr:hover td { background: #fbfdff; }
+    code { background: #f2f4f7; color: #b42318; padding: 2px 5px; border-radius: 4px; }
+    pre { overflow: auto; background: #0f172a; color: #e5e7eb; padding: 14px; border-radius: var(--radius); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .tab-btn {
+      border: 1px solid var(--line);
+      background: white;
+      padding: 8px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-weight: 700;
+      color: #344054;
+    }
+    .tab-btn.active { background: var(--red); border-color: var(--red); color: white; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    details.inline {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin: 10px 0;
+      background: white;
+    }
+    details.inline summary {
+      cursor: pointer;
+      padding: 12px 14px;
+      font-weight: 800;
+      color: #1f2937;
+    }
+    details.inline .inside { padding: 0 14px 14px; }
+    .mermaid-wrap { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; background: #fff; overflow: auto; }
+    .search-hidden { display: none !important; }
+    .toc-note { font-size: 12px; color: #94a3b8; padding: 8px 4px 0; }
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      aside { position: relative; height: auto; }
+      .grid.cols-2, .grid.cols-3, .grid.cols-4 { grid-template-columns: 1fr; }
+      .content, .hero { padding-left: 18px; padding-right: 18px; }
+    }
+    @media print {
+      aside { display: none; }
+      .layout { display: block; }
+      section.doc-section { break-inside: avoid; box-shadow: none; }
+      .hero, .content { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+<div class="layout">
+  <aside>
+    <div class="brand">
+      <div class="brand-mark">M</div>
+      <div><b>M-BizDesk</b><small>Architecture Review Portal</small></div>
+    </div>
+    <div class="search">
+      <input id="portalSearch" placeholder="Search documentation..." />
+      <div class="toc-note">Generated from frontend repository analysis. Backend-only details are marked where unavailable.</div>
+    </div>
+    <nav id="sideNav">
+      <details open><summary>Executive</summary>
+        <a href="#executive">Executive Summary</a>
+        <a href="#overview">Project Overview</a>
+        <a href="#health">Application Health</a>
+      </details>
+      <details open><summary>Architecture</summary>
+        <a href="#technology">Technology Stack</a>
+        <a href="#architecture">Application Architecture</a>
+        <a href="#security">Authentication & Security</a>
+        <a href="#deployment">Infrastructure & Deployment</a>
+      </details>
+      <details open><summary>Catalogs</summary>
+        <a href="#database">Database Documentation</a>
+        <a href="#apis">API Documentation</a>
+        <a href="#kds">KDS / Master Data</a>
+        <a href="#integrations">Integration Matrix</a>
+      </details>
+      <details open><summary>Functional</summary>
+        <a href="#modules">Module Documentation</a>
+        <a href="#pages">Page Documentation</a>
+        <a href="#filters">Filter Documentation</a>
+        <a href="#validations">Field Validations</a>
+        <a href="#business-rules">Business Rules</a>
+      </details>
+      <details open><summary>Operations</summary>
+        <a href="#reports">Reports</a>
+        <a href="#schedulers">Schedulers</a>
+        <a href="#roles">Role & Permission Matrix</a>
+        <a href="#errors">Error Handling</a>
+        <a href="#support">Operations & Support</a>
+        <a href="#appendix">Appendix</a>
+      </details>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="hero">
+      <h1>M-BizDesk Architecture Review Documentation Portal</h1>
+      <p>Enterprise architecture, security, API, module, page, validation, and operations documentation for the Mahindra Insurance Brokers M-BizDesk frontend application.</p>
+      <div class="meta">
+        <span class="pill">Generated: 08 Oct 2026</span>
+        <span class="pill">Source: React/Vite frontend repository</span>
+        <span class="pill">Primary app: MIBL CRM + Client App</span>
+        <span class="pill">Export-ready HTML</span>
+      </div>
+    </div>
+
+    <div class="content" id="docContent">
+      <section id="executive" class="doc-section searchable">
+        <header><h2>Executive Summary Dashboard</h2><span class="flag ok">Frontend build verified</span></header>
+        <div class="section-body">
+          <div class="grid cols-4">
+            <div class="card"><strong>Application</strong><span>M-BizDesk / Mahindra Insurance client workbench</span></div>
+            <div class="card"><strong>Architecture Style</strong><span>SPA frontend consuming CRM, app-service, app-service-v2, and master/KDS APIs</span></div>
+            <div class="card"><strong>Security Posture</strong><span>Encrypted routes, encrypted payload mode, OTP option, idle logout, Redux purge on logout</span></div>
+            <div class="card"><strong>Primary Stakeholders</strong><span>Sales RM, Manager, Placement, Admin, Support, Audit, Business users</span></div>
+          </div>
+          <h3>What This Portal Covers</h3>
+          <p>This portal documents the frontend-visible architecture and behavior. It covers routes, modules, screens, field rules, KDS dependencies, API contracts used by the frontend, authentication flows, client-side security controls, deployment routing, and operational considerations.</p>
+          <h3>Important Evidence Boundary</h3>
+          <p><span class="flag warn">Limitation</span> Backend source code, database DDL, infrastructure inventory, scheduler source, and production monitoring configuration were not available in this frontend repository. Those areas are documented as inferred/unknown where appropriate, with recommended follow-up evidence.</p>
+        </div>
+      </section>
+
+      <section id="overview" class="doc-section searchable">
+        <header><h2>1. Project Overview</h2></header>
+        <div class="section-body">
+          <div class="grid cols-2">
+            <div class="card"><strong>Application Name</strong>M-BizDesk / Mahindra Insurance Brokers client and CRM portal.</div>
+            <div class="card"><strong>Business Purpose</strong>Enable insurance sales, renewal, opportunity, portfolio, activity, lead, report, and administrative workflows from a unified web interface.</div>
+            <div class="card"><strong>Project Description</strong>React single-page application integrating legacy CRM flows and a newer client-app module suite. It uses encrypted route URLs and service APIs for master data, client records, opportunities, renewals, activities, reports, users, and dashboards.</div>
+            <div class="card"><strong>Target Users</strong>MIBL users, sales RMs, managers, placement team, administrators, support users, and dealer/legacy CRM users where enabled.</div>
+          </div>
+          <h3>Key Business Objectives</h3>
+          <ul>
+            <li>Centralize client master, portfolio, opportunity, renewal, CRM migration, and activity workflows.</li>
+            <li>Provide dashboard and report visibility for operational monitoring.</li>
+            <li>Support role-sensitive menu access and secured login/session behavior.</li>
+            <li>Use KDS/master data to avoid hardcoded dropdown values across business screens.</li>
+            <li>Preserve existing API contracts while adding UI enhancements such as searchable dropdowns and filters.</li>
+          </ul>
+          <h3>Major Functional Areas</h3>
+          <div class="grid cols-3">
+            <div class="card"><strong>Client App</strong>Dashboard, Clients, Portfolios, Opportunities, Renewals, Activities, CRM migration, Reports.</div>
+            <div class="card"><strong>Legacy CRM</strong>Admin dashboard, manager dashboard, call queue, assign leads, customer search, data upload, MISP/dealer setup, TAT, leaderboard, target, performance.</div>
+            <div class="card"><strong>Administration</strong>User management, role management, feature access, system configuration, profiles.</div>
+          </div>
+          <h3>Business Workflow Summary</h3>
+          <p>Users authenticate, land on a role-appropriate dashboard, manage client/portfolio/opportunity records, execute opportunity workflow stage updates, handle renewals, schedule and update client activities, convert old CRM migration data, and generate/download reports.</p>
+          <h3>Project Scope</h3>
+          <ul>
+            <li>In scope: frontend SPA, route map, API usage, client-side validations, KDS dependency, UI workflows, authentication/session behavior.</li>
+            <li>Out of source scope: backend implementation internals, DB schema DDL, server inventory, DR design, CI/CD definition, production monitoring and scheduler job source.</li>
+          </ul>
+          <h3>Assumptions and Limitations</h3>
+          <ul>
+            <li>Service endpoints are same-origin relative URLs in deployed builds; local development uses Vite proxy.</li>
+            <li><code>/app-service-v2</code> is used when payload encryption is enabled.</li>
+            <li>Database table names are inferred from API/domain naming unless explicitly visible in code.</li>
+            <li>Backend security headers and Tomcat configuration must be validated from server configuration, not frontend source.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="health" class="doc-section searchable">
+        <header><h2>Application Health Overview</h2><span class="flag ok">Last known build: passed</span></header>
+        <div class="section-body">
+          <table>
+            <thead><tr><th>Area</th><th>Status</th><th>Evidence / Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Build</td><td><span class="flag ok">Healthy</span></td><td><code>npm run build</code> completed successfully with Vite production build.</td></tr>
+              <tr><td>Local API target</td><td><span class="flag warn">Config-sensitive</span></td><td>Vite proxy currently targets <code>https://bizdesk.mahindrainsurancebrokers.com</code> for local dev only.</td></tr>
+              <tr><td>Payload encryption</td><td><span class="flag ok">Enabled</span></td><td><code>APP_CONFIG.ENABLE_API_PAYLOAD_ENCRYPTION = true</code>; app-service calls route to <code>/app-service-v2</code>.</td></tr>
+              <tr><td>Session logout</td><td><span class="flag ok">Implemented</span></td><td>Idle timer, explicit logout, 401 handling, Redux purge, localStorage broadcast for cross-tab logout.</td></tr>
+              <tr><td>Backend/DB evidence</td><td><span class="flag warn">Need server artifacts</span></td><td>Not available in frontend repo; validate with backend repo, DB DDL, Tomcat config, CI/CD pipeline.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="technology" class="doc-section searchable">
+        <header><h2>2. Technology Stack</h2></header>
+        <div class="section-body">
+          <div class="tabs" data-tabs="techTabs">
+            <button class="tab-btn active" data-tab="frontend">Frontend</button>
+            <button class="tab-btn" data-tab="backend">Backend</button>
+            <button class="tab-btn" data-tab="database">Database</button>
+            <button class="tab-btn" data-tab="infra">Infrastructure</button>
+            <button class="tab-btn" data-tab="thirdparty">Third Party</button>
+          </div>
+          <div class="tab-panel active" data-panel="frontend">
+            <table>
+              <thead><tr><th>Technology</th><th>Version / Evidence</th><th>Usage</th></tr></thead>
+              <tbody>
+                <tr><td>React</td><td>19.1.0</td><td>SPA component framework.</td></tr>
+                <tr><td>Vite</td><td>6.x</td><td>Dev server, local proxy, production bundling.</td></tr>
+                <tr><td>React Router</td><td>7.6.2</td><td>Route definitions, encrypted route redirect handling.</td></tr>
+                <tr><td>Redux Toolkit + Redux Persist</td><td>2.8.2 / 6.0.0</td><td>Authentication/user state persistence and purge on logout.</td></tr>
+                <tr><td>TanStack Query</td><td>5.100.10</td><td>Server-state caching for clients, opportunities, portfolios, renewals, activities, KDS, reports.</td></tr>
+                <tr><td>MUI</td><td>7.2.0</td><td>Inputs, dialogs, tables, autocomplete, icons.</td></tr>
+                <tr><td>Charts</td><td>ApexCharts, Chart.js, Recharts, Highcharts</td><td>Dashboards and visual reports.</td></tr>
+                <tr><td>Security crypto</td><td>crypto-js, node-forge, Web Crypto API</td><td>Encrypted routes and AES-GCM payload encryption.</td></tr>
+                <tr><td>Excel</td><td>xlsx</td><td>Report/download related Excel support.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tab-panel" data-panel="backend">
+            <table>
+              <thead><tr><th>Layer</th><th>Evidence</th><th>Notes</th></tr></thead>
+              <tbody>
+                <tr><td>CRM API</td><td><code>/CRM/api/v1</code></td><td>Legacy authentication, dashboard, user, lead, dealer, reports, TAT, target APIs.</td></tr>
+                <tr><td>App Service</td><td><code>/app-service</code></td><td>Opportunity, portfolio, renewal, activity, CRM migration, report, OTP, master user APIs.</td></tr>
+                <tr><td>Encrypted App Service</td><td><code>/app-service-v2</code></td><td>Encrypted equivalent when frontend encryption flag is enabled.</td></tr>
+                <tr><td>Client Service</td><td>Configured through <code>/app-service</code></td><td>Client save/list/view/approve/check routed through app-service base.</td></tr>
+                <tr><td>Framework / Java version</td><td><span class="flag warn">Not in frontend repo</span></td><td>Previous operational discussion references Tomcat; confirm with backend deployment package.</td></tr>
+                <tr><td>Middleware</td><td>Axios interceptors, service wrappers</td><td>Payload encryption, auth headers, response decryption, 401 handling.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="tab-panel" data-panel="database">
+            <p><span class="flag warn">Backend evidence required.</span> Frontend source does not include database connection strings, DDL, replication, backup jobs, or stored procedure source.</p>
+            <table><thead><tr><th>Likely Data Domain</th><th>Purpose</th><th>Evidence</th></tr></thead><tbody>
+              <tr><td>Client master</td><td>Client records, contacts, addresses, statutory data.</td><td>Client APIs and KDS fields.</td></tr>
+              <tr><td>Opportunity / Portfolio</td><td>Portfolio and opportunity lifecycle.</td><td>Opportunity and portfolio endpoints.</td></tr>
+              <tr><td>Renewal leads</td><td>Renewal pipeline and conversions.</td><td>Renewal lead APIs.</td></tr>
+              <tr><td>Activity</td><td>Client activity scheduling and outcomes.</td><td>Client activities APIs.</td></tr>
+              <tr><td>KDS / rfq_kds</td><td>Dropdown master data.</td><td>Code comments reference <code>rfq_kds</code>.</td></tr>
+              <tr><td>User / RBAC</td><td>Users, roles, feature access.</td><td>User and role APIs.</td></tr>
+            </tbody></table>
+          </div>
+          <div class="tab-panel" data-panel="infra">
+            <table><thead><tr><th>Component</th><th>Known / Inferred</th><th>Validation Needed</th></tr></thead><tbody>
+              <tr><td>Web Server</td><td>Tomcat was referenced in operational discussion; SPA is deployed as static bundle with API reverse paths.</td><td>Confirm Tomcat version, WAR layout, web.xml, rewrite rules.</td></tr>
+              <tr><td>Local Dev Server</td><td>Vite dev server, default port 8080; auto-fallback to 8081 if occupied.</td><td>None.</td></tr>
+              <tr><td>UAT</td><td>Host names referenced: <code>bizdeskuat.mahindrainsurancebrokers.com</code>, <code>mibluat.mahindrainsurancebrokers.com</code>.</td><td>Confirm server IP, port, routing, deployment package.</td></tr>
+              <tr><td>Production</td><td>Host referenced: <code>bizdesk.mahindrainsurancebrokers.com</code>.</td><td>Confirm production Tomcat/app service ports and proxy rules.</td></tr>
+              <tr><td>CDN / WAF</td><td>Cloudflare headers observed in operational screenshots.</td><td>Confirm Cloudflare configuration, cache bypass rules, WAF rules.</td></tr>
+            </tbody></table>
+          </div>
+          <div class="tab-panel" data-panel="thirdparty">
+            <table><thead><tr><th>Service</th><th>Status</th><th>Notes</th></tr></thead><tbody>
+              <tr><td>Email OTP</td><td>Implemented</td><td><code>/otp/email/generate</code> and <code>/otp/email/verify</code>.</td></tr>
+              <tr><td>SMS Gateway</td><td>Not visible</td><td>Legacy OTP/sendOTP exists; provider not in frontend source.</td></tr>
+              <tr><td>LDAP / SSO</td><td>Not visible</td><td>Login accepts <code>checkLoginType</code>; LDAP/SSO backend implementation not exposed.</td></tr>
+              <tr><td>Payment Gateway</td><td>Not visible</td><td>No payment integration detected in frontend source.</td></tr>
+              <tr><td>WhatsApp / WebEngage</td><td>Not visible</td><td>No direct SDK/config detected.</td></tr>
+              <tr><td>EBM / Policy Auth</td><td>Legacy integration</td><td>APIs: <code>/EbmAuthGenerateToken</code>, <code>/EbmAndPolicyAuth</code>, <code>/sendQuotePreview</code>.</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <section id="architecture" class="doc-section searchable">
+        <header><h2>3. Application Architecture</h2></header>
+        <div class="section-body">
+          <h3>High Level Architecture</h3>
+          <div class="mermaid-wrap"><pre class="mermaid">
+flowchart LR
+  U[Business User Browser] --> SPA[React/Vite SPA<br/>M-BizDesk]
+  SPA --> CRM[/CRM/api/v1<br/>Legacy CRM APIs/]
+  SPA --> AS[/app-service<br/>Application APIs/]
+  SPA --> AS2[/app-service-v2<br/>Encrypted APIs/]
+  SPA --> KDS[/master/kds<br/>KDS Master Data/]
+  AS --> DB[(Application Database)]
+  AS2 --> DB
+  CRM --> DB
+  AS --> EXT[Email OTP / EBM / External Systems]
+  CRM --> EXT
+          </pre></div>
+          <h3>Component Architecture</h3>
+          <div class="mermaid-wrap"><pre class="mermaid">
+flowchart TB
+  App[App.jsx Router] --> Legacy[Legacy CRM Pages]
+  App --> ClientApp[ClientApp Layout]
+  App --> Guards[ProtectedRoute<br/>UrlSecurityGuard<br/>SessionLifecycle]
+  ClientApp --> Pages[Client, Portfolio, Opportunity,<br/>Renewal, Activity, CRM, Reports]
+  Pages --> Hooks[React Query Hooks]
+  Hooks --> Services[Service API Layer]
+  Services --> Encrypt[Payload Encryption / Decryption]
+  Services --> Endpoints[API Endpoint Registry]
+  Pages --> Redux[Redux Persisted Auth/User State]
+  Pages --> KDS[KDS Select / Master Data]
+          </pre></div>
+          <h3>Deployment Architecture</h3>
+          <div class="mermaid-wrap"><pre class="mermaid">
+flowchart LR
+  Dev[Developer Machine] -->|npm run dev| Vite[Vite Dev Server :8080/:8081]
+  Vite -->|Proxy /CRM /app-service /app-service-v2| Target[Configured Local API Target]
+  Build[npm run build] --> Dist[dist static assets]
+  Dist --> Web[Tomcat/Web Server Static Hosting]
+  Web --> SameOrigin[Same-Origin Relative APIs]
+  SameOrigin --> Backend[CRM + App Services]
+          </pre></div>
+          <h3>Network and Security Flow</h3>
+          <div class="mermaid-wrap"><pre class="mermaid">
+sequenceDiagram
+  participant B as Browser
+  participant S as React SPA
+  participant A as API Service
+  participant D as Database
+  B->>S: Open encrypted route
+  S->>S: Decrypt route, validate URL chars
+  B->>S: Submit login
+  S->>A: authCheck with encrypted payload
+  A-->>S: userDetail, FeatureAccess, token/flags
+  alt OTP required
+    S->>A: Generate email OTP
+    B->>S: Enter OTP
+    S->>A: Verify OTP
+  end
+  S->>A: Authenticated business API calls
+  A->>D: Read/write domain data
+  A-->>S: JSON or encrypted response
+          </pre></div>
+          <h3>Integrated Systems</h3>
+          <ul>
+            <li>CRM service: authentication, lead management, dealer/MISP, dashboards, reports, target/TAT.</li>
+            <li>App service: opportunity, portfolio, renewal, activities, report generation, OTP email, migration conversion.</li>
+            <li>KDS/master data: dropdown and lookup data for client, opportunity, workflow, renewal, activity, report modules.</li>
+            <li>Cloudflare/WAF: inferred from response headers observed in runtime screenshots.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="security" class="doc-section searchable">
+        <header><h2>4. Authentication & Security</h2></header>
+        <div class="section-body">
+          <h3>Login Flow</h3>
+          <ol>
+            <li>User enters login credentials and frontend sends <code>checkLoginType</code>, email/SAP/user identifier, and password to <code>/CRM/api/v1/authCheck</code>.</li>
+            <li>On success, frontend stores user detail, token, feature access, login type, and related flags in Redux Persist.</li>
+            <li>If <code>userDetail.otp === 1</code>, frontend generates email OTP, shows inline OTP verification screen, allows three attempts, and logs out on repeated failure.</li>
+            <li>If OTP is not required, user is routed to the role-specific dashboard.</li>
+            <li>On 401, app shows “Session expired”, clears query cache and Redux state, broadcasts logout to other tabs, and redirects to login.</li>
+          </ol>
+          <h3>Authentication Mechanism</h3>
+          <table>
+            <thead><tr><th>Control</th><th>Implementation</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Credential auth</td><td><code>/authCheck</code></td><td>Request includes login type, email/user id, password.</td></tr>
+              <tr><td>OTP</td><td><code>/otp/email/generate</code>, <code>/otp/email/verify</code></td><td>Triggered by auth response flag. Email is masked in UI.</td></tr>
+              <tr><td>Token / auth header</td><td>Encrypted Authorization payload for client app service calls</td><td>Contains <code>logged_in</code>, <code>userid</code>, <code>last_login_date</code>, <code>timestamp</code>.</td></tr>
+              <tr><td>JWT</td><td><span class="flag warn">Not confirmed</span></td><td>Frontend has a token field; app uses encrypted shared logic rather than a visible JWT-only pattern.</td></tr>
+              <tr><td>LDAP / SSO</td><td><span class="flag warn">Not visible</span></td><td>Backend may decide from <code>checkLoginType</code>; not implemented client-side.</td></tr>
+              <tr><td>RBAC</td><td>FeatureAccess and roleType driven menu/page behavior</td><td>Frontend hides/shows menus; backend authorization must also enforce.</td></tr>
+            </tbody>
+          </table>
+          <h3>Session Management</h3>
+          <ul>
+            <li>Idle timeout is enforced in frontend through activity listeners and automatic logout.</li>
+            <li>Logout clears React Query cache, Redux state, Redux Persist storage, and broadcasts to other tabs via localStorage event.</li>
+            <li>401 response handling centrally invokes session-expired redirect and toast.</li>
+          </ul>
+          <h3>Data Encryption</h3>
+          <table>
+            <thead><tr><th>Area</th><th>Mechanism</th><th>Evidence</th></tr></thead>
+            <tbody>
+              <tr><td>Routes</td><td>CryptoJS AES route encryption with URL-safe Base64</td><td><code>services/encrypt.jsx</code>; key name visible in frontend and should be treated as obfuscation only.</td></tr>
+              <tr><td>Client app payloads</td><td>Web Crypto AES-GCM, dynamic secret derived from Kolkata date, PBKDF2 250k iterations</td><td><code>clientApp/services/encryptRequest.jsx</code>.</td></tr>
+              <tr><td>Legacy payloads</td><td>node-forge AES-GCM with static AES key/IV</td><td><code>services/encryptRequest.jsx</code>; legacy area should be reviewed.</td></tr>
+              <tr><td>Transport</td><td>HTTPS expected</td><td>UAT/prod hosts use HTTPS.</td></tr>
+            </tbody>
+          </table>
+          <h3>Security Headers / VAPT Controls</h3>
+          <p>Frontend cannot enforce HTTP response headers. Required server-side controls include HSTS, CSP, X-Frame-Options / frame-ancestors, X-Content-Type-Options, Referrer-Policy, CORS allowlist, no wildcard ACAO for credentialed APIs, cache controls for sensitive data, and secure cookie flags.</p>
+          <h3>CORS, XSS, CSRF</h3>
+          <ul>
+            <li>CORS must be configured on Tomcat/backend/API gateway; frontend uses same-origin paths in deployment.</li>
+            <li>URL special-character guard blocks unsafe route characters and redirects to Page Not Found.</li>
+            <li>Input sanitization exists for search, PAN, GSTIN, CIN, pincode, mobile, name, policy number, and decimal values.</li>
+            <li>CSRF control is not visible in frontend. If cookie/session auth is used, server should validate CSRF tokens or SameSite policy.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="deployment" class="doc-section searchable">
+        <header><h2>5. Infrastructure & Deployment</h2></header>
+        <div class="section-body">
+          <table>
+            <thead><tr><th>Environment</th><th>Known URLs / Config</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Local</td><td>Vite dev server <code>http://localhost:8080</code> or fallback <code>8081</code></td><td>Proxy target currently <code>https://bizdesk.mahindrainsurancebrokers.com</code>.</td></tr>
+              <tr><td>UAT</td><td><code>bizdeskuat.mahindrainsurancebrokers.com</code>, <code>mibluat.mahindrainsurancebrokers.com</code></td><td>Deployed build uses relative paths; host decides backend target.</td></tr>
+              <tr><td>Production</td><td><code>bizdesk.mahindrainsurancebrokers.com</code></td><td>Production static build and app services expected on same origin/proxy.</td></tr>
+              <tr><td>DR</td><td><span class="flag warn">Not in frontend repo</span></td><td>Document from infra team.</td></tr>
+            </tbody>
+          </table>
+          <h3>Deployment Process</h3>
+          <ol>
+            <li>Install dependencies with npm.</li>
+            <li>Build frontend with <code>npm run build</code>.</li>
+            <li>Deploy generated <code>dist/</code> assets to web container/static directory/WAR package.</li>
+            <li>Ensure SPA fallback/rewrite returns <code>index.html</code> for encrypted route paths.</li>
+            <li>Ensure API reverse proxy routes exist for <code>/CRM</code>, <code>/app-service</code>, <code>/app-service-v2</code>.</li>
+          </ol>
+          <h3>Rollback Strategy</h3>
+          <p>Keep the previous build artifact and Tomcat/webapp package available. Roll back by restoring the previous static bundle/WAR and clearing CDN/proxy cache for <code>index.html</code> and assets if used.</p>
+          <h3>Monitoring Tools</h3>
+          <p>Not visible in frontend repo. Recommended monitoring: API health endpoints, Tomcat logs, Cloudflare/WAF events, browser error logging, backend service metrics, database health, and report/job queues.</p>
+        </div>
+      </section>
+
+      <section id="database" class="doc-section searchable">
+        <header><h2>6. Database Documentation</h2></header>
+        <div class="section-body">
+          <p><span class="flag warn">Frontend limitation</span> The repository does not contain database DDL, table definitions, indexes, stored procedures, replication, or backup policies. The table below is an architecture review starter inferred from frontend modules and APIs.</p>
+          <table>
+            <thead><tr><th>Logical Table / Entity</th><th>Purpose</th><th>Primary Key</th><th>Dependencies</th><th>Related Modules</th></tr></thead>
+            <tbody>
+              <tr><td>client_master</td><td>Client identity, type, vertical, owner, status.</td><td>client_uuid / client_id</td><td>KDS client type, vertical; owner user.</td><td>Clients, Portfolios, Opportunities, Activities</td></tr>
+              <tr><td>client_contact</td><td>Primary and additional contact information.</td><td>contact_id</td><td>client_uuid</td><td>Clients, Portfolio contacts</td></tr>
+              <tr><td>client_address</td><td>Address, pincode, city, state.</td><td>address_id</td><td>client_uuid, pincode master</td><td>Clients</td></tr>
+              <tr><td>portfolio</td><td>Client portfolios/products and policy financials.</td><td>portfolio_uuid</td><td>client_uuid, product/sub-product KDS</td><td>Portfolios, Opportunities</td></tr>
+              <tr><td>opportunity</td><td>Opportunity lifecycle and workflow summary.</td><td>opportunity_uuid</td><td>client_uuid, portfolio_uuid, owner, placement RM</td><td>Opportunities, Workflow</td></tr>
+              <tr><td>opportunity_workflow</td><td>Stage movement, status, remarks, delay/loss/won reasons.</td><td>workflow_id</td><td>opportunity_uuid, workflow KDS</td><td>Opportunity Workflow</td></tr>
+              <tr><td>renewal_lead</td><td>Renewal leads eligible for conversion/not-renewable action.</td><td>renewal_lead_uuid</td><td>client/user/product masters</td><td>Renewals</td></tr>
+              <tr><td>client_activity</td><td>Scheduled meetings/calls, joint users, outcome, reschedule status.</td><td>activity_uuid</td><td>client_uuid, portfolio_uuid, activity KDS, users</td><td>Activities</td></tr>
+              <tr><td>crm_migration</td><td>Old CRM migration records awaiting conversion/discard.</td><td>migration_row_id</td><td>client/portfolio/opportunity mapping</td><td>CRM migration</td></tr>
+              <tr><td>rfq_kds</td><td>Master dropdown rows.</td><td>key_code/code</td><td>key_module, key_source, key_name, parent_code</td><td>All dropdown-enabled modules</td></tr>
+              <tr><td>user_master</td><td>User details, SAP code, email, mobile, role, reporting manager.</td><td>userid</td><td>role, hierarchy</td><td>Auth, User Mgmt, Assignments</td></tr>
+              <tr><td>report_request</td><td>Generated report requests and file URL/status.</td><td>report_request_code</td><td>report KDS, requesting user</td><td>Reports</td></tr>
+            </tbody>
+          </table>
+          <h3>ER Diagram Summary</h3>
+          <div class="mermaid-wrap"><pre class="mermaid">
+erDiagram
+  USER_MASTER ||--o{ CLIENT_MASTER : owns
+  CLIENT_MASTER ||--o{ CLIENT_CONTACT : has
+  CLIENT_MASTER ||--o{ CLIENT_ADDRESS : has
+  CLIENT_MASTER ||--o{ PORTFOLIO : has
+  PORTFOLIO ||--o{ OPPORTUNITY : creates
+  OPPORTUNITY ||--o{ OPPORTUNITY_WORKFLOW : progresses
+  CLIENT_MASTER ||--o{ CLIENT_ACTIVITY : schedules
+  PORTFOLIO ||--o{ CLIENT_ACTIVITY : relates
+  USER_MASTER ||--o{ CLIENT_ACTIVITY : joint_user
+  RENEWAL_LEAD ||--o{ OPPORTUNITY : converts_to
+  CRM_MIGRATION ||--o{ OPPORTUNITY : converts_to
+  RFQ_KDS ||--o{ CLIENT_MASTER : classifies
+  RFQ_KDS ||--o{ PORTFOLIO : classifies
+  RFQ_KDS ||--o{ OPPORTUNITY_WORKFLOW : drives
+          </pre></div>
+        </div>
+      </section>
+
+      <section id="apis" class="doc-section searchable">
+        <header><h2>7. API Documentation</h2></header>
+        <div class="section-body">
+          <h3>Base URLs</h3>
+          <table><thead><tr><th>Service</th><th>Plain Base</th><th>Encrypted Base</th><th>Purpose</th></tr></thead><tbody>
+            <tr><td>CRM</td><td><code>/CRM/api/v1</code></td><td>Legacy encryption wrapper in request body</td><td>Auth, lead, dealer, dashboard, admin.</td></tr>
+            <tr><td>App Service</td><td><code>/app-service</code></td><td><code>/app-service-v2</code></td><td>Client app domain APIs.</td></tr>
+            <tr><td>Client Service</td><td><code>/app-service</code></td><td><code>/app-service-v2</code></td><td>Client APIs routed through app-service base.</td></tr>
+            <tr><td>Master/KDS</td><td><code>/app-service</code></td><td><code>/app-service-v2</code></td><td>KDS and pincode APIs.</td></tr>
+          </tbody></table>
+          <h3>Client App API Catalog</h3>
+          <table>
+            <thead><tr><th>API Name</th><th>Module</th><th>URL</th><th>Method</th><th>Request / Response</th><th>Consuming Module</th></tr></thead>
+            <tbody>
+              <tr><td>authCheck</td><td>Authentication</td><td><code>/CRM/api/v1/authCheck</code></td><td>POST</td><td>Login type, email/user, password; returns userDetail, FeatureAccess, token/OTP flags.</td><td>Login</td></tr>
+              <tr><td>OTP Generate</td><td>Authentication</td><td><code>/app-service(-v2)/otp/email/generate</code></td><td>POST</td><td>userId, email, lastLoginDate; response message/status.</td><td>Login OTP</td></tr>
+              <tr><td>OTP Verify</td><td>Authentication</td><td><code>/app-service(-v2)/otp/email/verify</code></td><td>POST</td><td>userId, email, otp; returns verified boolean.</td><td>Login OTP</td></tr>
+              <tr><td>KDS Options</td><td>Master</td><td><code>/app-service(-v2)/master/kds</code></td><td>POST</td><td>key_module, key_source, key_name, parent_code; returns master rows.</td><td>All KDS dropdowns</td></tr>
+              <tr><td>Pincode</td><td>Master</td><td><code>/app-service(-v2)/master/pincode</code></td><td>POST</td><td>pincode; returns city/state details.</td><td>Client form</td></tr>
+              <tr><td>Client List</td><td>Clients</td><td><code>/app-service(-v2)/clients/list</code></td><td>POST</td><td>pagination, search, filters; returns client rows.</td><td>Clients</td></tr>
+              <tr><td>Client Check/Search</td><td>Clients</td><td><code>/app-service(-v2)/clients/check</code></td><td>POST</td><td>client_name, source, client_uuid; duplicate/smart search result.</td><td>Client form, Opportunity, Portfolio, Activities filters</td></tr>
+              <tr><td>Client Save</td><td>Clients</td><td><code>/app-service(-v2)/clients/save</code></td><td>POST</td><td>client payload; returns saved client metadata.</td><td>Create/Edit Client</td></tr>
+              <tr><td>Client View</td><td>Clients</td><td><code>/app-service(-v2)/clients/view</code></td><td>POST</td><td>client_uuid; returns client profile.</td><td>Client Detail</td></tr>
+              <tr><td>Client Approve</td><td>Clients</td><td><code>/app-service(-v2)/clients/approve</code></td><td>POST</td><td>approval action/reason; returns action status.</td><td>Client Approval</td></tr>
+              <tr><td>Client Reassign</td><td>Clients</td><td><code>/app-service(-v2)/clients/reassign</code></td><td>POST</td><td>owner/co-owner and client ids; returns reassignment status.</td><td>Clients</td></tr>
+              <tr><td>Opportunity List</td><td>Opportunities</td><td><code>/app-service(-v2)/opportunity/opportunity/list</code></td><td>POST</td><td>pagination, search, filters; returns opportunity rows.</td><td>Opportunities</td></tr>
+              <tr><td>Opportunity Save</td><td>Opportunities</td><td><code>/app-service(-v2)/opportunity/opportunity/save</code></td><td>POST</td><td>opportunity payload; returns saved opportunity uuid/status.</td><td>Create Opportunity</td></tr>
+              <tr><td>Opportunity Assign</td><td>Opportunities</td><td><code>/app-service(-v2)/opportunity/opportunity/assign</code></td><td>POST</td><td>opportunity_uuid, placement_rm_id; returns assignment status.</td><td>Opportunity Workflow</td></tr>
+              <tr><td>Opportunity Lost</td><td>Opportunities</td><td><code>/app-service(-v2)/opportunity/opportunity/lost</code></td><td>POST</td><td>lost reason/comments; returns status.</td><td>Opportunity Workflow</td></tr>
+              <tr><td>Opportunity View</td><td>Workflow</td><td><code>/app-service(-v2)/opportunity/opportunity/view</code></td><td>POST</td><td>opportunity_uuid; returns hierarchy/summary.</td><td>Opportunity Workflow</td></tr>
+              <tr><td>Workflow View</td><td>Workflow</td><td><code>/app-service(-v2)/opportunity/workflow/view</code></td><td>POST</td><td>opportunity_uuid; returns workflow records.</td><td>Opportunity Workflow</td></tr>
+              <tr><td>Workflow Save</td><td>Workflow</td><td><code>/app-service(-v2)/opportunity/workflow/save</code></td><td>POST</td><td>stage/status/comments/reason; returns status.</td><td>Opportunity Workflow</td></tr>
+              <tr><td>Opportunity Activity Logs</td><td>Workflow</td><td><code>/app-service(-v2)/opportunity/activity/get</code></td><td>POST</td><td>opportunity_uuid; returns logs.</td><td>Opportunity Workflow</td></tr>
+              <tr><td>Portfolio List</td><td>Portfolios</td><td><code>/app-service(-v2)/opportunity/portfolio/list</code></td><td>POST</td><td>filters or client_uuid; returns portfolio rows.</td><td>Portfolios, Activities, Opportunity Create</td></tr>
+              <tr><td>Portfolio Save</td><td>Portfolios</td><td><code>/app-service(-v2)/opportunity/portfolio/save</code></td><td>POST</td><td>portfolio payload; returns status.</td><td>Portfolio Form</td></tr>
+              <tr><td>Portfolio Reassign</td><td>Portfolios</td><td><code>/app-service(-v2)/opportunity/portfolio/reassign</code></td><td>POST</td><td>owner and portfolio ids.</td><td>Portfolios</td></tr>
+              <tr><td>Renewal Lead List</td><td>Renewals</td><td><code>/app-service(-v2)/opportunity/renewal/lead/list</code></td><td>POST</td><td>pagination/search/filters.</td><td>Renewals</td></tr>
+              <tr><td>Renewal Conversion</td><td>Renewals</td><td><code>/app-service(-v2)/opportunity/renewal/lead/opportunity</code></td><td>POST</td><td>convert/not-renewable payload.</td><td>Renewals, Renewal Convert</td></tr>
+              <tr><td>Renewal Owner Reassign</td><td>Renewals</td><td><code>/app-service(-v2)/opportunity/renewal/lead/owner/reassign</code></td><td>POST</td><td>owner and renewal ids.</td><td>Renewals</td></tr>
+              <tr><td>Client Activities List</td><td>Activities</td><td><code>/app-service(-v2)/clients/activities/list</code></td><td>POST</td><td>pagination/search/filters; returns counters/list.</td><td>Activities</td></tr>
+              <tr><td>Client Activities Save</td><td>Activities</td><td><code>/app-service(-v2)/clients/activities/save</code></td><td>POST</td><td>activity and joint users; returns status.</td><td>Create/Update Activity</td></tr>
+              <tr><td>CRM Migration List</td><td>CRM Migration</td><td><code>/app-service(-v2)/opportunity/opportunity/mgrn</code></td><td>POST</td><td>filters incl. migration_row_id; returns old CRM records.</td><td>CRM</td></tr>
+              <tr><td>CRM Migration Convert/Reject</td><td>CRM Migration</td><td><code>/app-service(-v2)/opportunity/opportunity/mgrn/converter</code></td><td>POST</td><td>action_code CONVERT/REJECT and conversion payload.</td><td>CRM Convert</td></tr>
+              <tr><td>Master User Search</td><td>User Lookup</td><td><code>/app-service(-v2)/master/user</code></td><td>POST</td><td>search, filters.user_type, hierarchy flag; returns users.</td><td>Owner search, renewal filters, activities, joint users</td></tr>
+              <tr><td>Report List</td><td>Reports</td><td><code>/app-service(-v2)/master/get-report</code></td><td>POST</td><td>pagination/report filters; returns report request rows/file URL.</td><td>Reports</td></tr>
+              <tr><td>Report Generate</td><td>Reports</td><td><code>/app-service(-v2)/master/save-report</code></td><td>POST</td><td>report_type_code, from_date, to_date, filters; returns report request.</td><td>Reports</td></tr>
+              <tr><td>Dashboard View</td><td>Dashboard</td><td><code>/app-service(-v2)/opportunity/dashboard/view</code></td><td>POST</td><td>dashboard_name/date filters.</td><td>Client Dashboard</td></tr>
+            </tbody>
+          </table>
+          <h3>Headers, Authentication, Error Codes, Retry Logic</h3>
+          <ul>
+            <li>Common header: <code>Content-Type: application/json</code>.</li>
+            <li>Encrypted client app calls include encrypted authorization metadata and encrypted request body when enabled.</li>
+            <li>401 triggers session-expired handling and login redirect.</li>
+            <li>Retry logic is not explicit for mutations; React Query caches reads and uses query invalidation/refresh patterns.</li>
+            <li>Source system: Browser SPA. Destination systems: CRM API, app-service, app-service-v2, master/KDS service.</li>
+          </ul>
+          <details class="inline"><summary>Legacy CRM API Groups</summary><div class="inside">
+            <p>The legacy API layer contains many function wrappers under <code>/CRM/api/v1</code>, including: dealer setup, call queue, customer search, assignment, bulk upload, disposition, user/role management, dashboard, reports, data upload, FAQ, quotation/EBM integration, TAT dashboard, leaderboard, performance dashboard, target planning, and downloads.</p>
+            <p>Representative endpoints: <code>/Logout</code>, <code>/getallcrminputs</code>, <code>/newDealerSetUp</code>, <code>/getalldealerdetails</code>, <code>/getcallqueuedetails</code>, <code>/search</code>, <code>/assignLeads</code>, <code>/validateBulkExcelUpload</code>, <code>/uploadBulkValidatedExcel</code>, <code>/getUserList</code>, <code>/addNewUser</code>, <code>/submitFeatureAccess</code>, <code>/dashboard</code>, <code>/adminDashboard</code>, <code>/reportsOnLoad</code>, <code>/reportsData</code>, <code>/tatMonitorDashboard</code>, <code>/leaderBoardDashboard</code>, <code>/fetchTargetDetails</code>.</p>
+          </div></details>
+        </div>
+      </section>
+
+      <section id="modules" class="doc-section searchable">
+        <header><h2>8. Module Wise Documentation</h2></header>
+        <div class="section-body">
+          <div class="tabs" data-tabs="moduleTabs">
+            <button class="tab-btn active" data-tab="client">Client</button>
+            <button class="tab-btn" data-tab="portfolio">Portfolio</button>
+            <button class="tab-btn" data-tab="opportunity">Opportunity</button>
+            <button class="tab-btn" data-tab="renewal">Renewal</button>
+            <button class="tab-btn" data-tab="activity">Activities</button>
+            <button class="tab-btn" data-tab="crm">CRM Migration</button>
+            <button class="tab-btn" data-tab="reports">Reports</button>
+            <button class="tab-btn" data-tab="admin">Admin/Legacy</button>
+          </div>
+          <div class="tab-panel active" data-panel="client">
+            <h3>Client Management</h3>
+            <p><b>Purpose:</b> Maintain corporate/other client master data, contacts, address/statutory fields, approval status, and owner relationships.</p>
+            <p><b>Navigation:</b> Dashboard → Clients; routes <code>/clients</code>, <code>/clients/create</code>, <code>/clients/edit/:clientUUID</code>, <code>/clients/:clientUUID</code>.</p>
+            <p><b>Business Flow:</b> Search/check client → create/edit details → validate mandatory fields/contact formats → submit → approve/reject where applicable → view client detail.</p>
+            <p><b>Roles:</b> Sales/manager/admin depending feature access. Placement team may have restricted tabs.</p>
+            <p><b>APIs:</b> Client list, check, save, view, approve, reassign, pincode, KDS.</p>
+            <p><b>KDS:</b> client type, vertical, owner, approval status, approval reason.</p>
+          </div>
+          <div class="tab-panel" data-panel="portfolio">
+            <h3>Portfolio Management</h3>
+            <p><b>Purpose:</b> Track client portfolios, product/sub-product, prior policy/financial details, contacts, and ownership.</p>
+            <p><b>Navigation:</b> Portfolios tab or client context; routes <code>/portfolios</code>, <code>/clients/create/portfolio</code>, <code>/opportunities/:opportunityUUID/portfolio/contacts</code>.</p>
+            <p><b>Business Flow:</b> Select client → choose product/sub-product/business type → enter contact and premium/brokerage fields → save portfolio → optionally create opportunity.</p>
+            <p><b>APIs:</b> Portfolio list, save, reassign; client search; KDS product/sub-product/business type/insurer.</p>
+            <p><b>KDS:</b> opportunity product, sub_product, insurer, type.</p>
+          </div>
+          <div class="tab-panel" data-panel="opportunity">
+            <h3>Opportunity Management</h3>
+            <p><b>Purpose:</b> Create, list, assign, and progress insurance opportunities through workflow stages.</p>
+            <p><b>Navigation:</b> Opportunities tab; routes <code>/opportunities</code>, <code>/opportunities/create</code>, <code>/opportunities/:opportunityUUID</code>.</p>
+            <p><b>Business Flow:</b> Select client/portfolio → enter opportunity data → save → assign placement RM → update workflow stage/status → mark lost/won or continue workflow.</p>
+            <p><b>APIs:</b> opportunity list/save/assign/lost/view, workflow view/save, activity logs, dashboard view.</p>
+            <p><b>KDS:</b> product, sub-product, business type, previous insurer, status, workflow stage, placement RM, stage status/reasons.</p>
+          </div>
+          <div class="tab-panel" data-panel="renewal">
+            <h3>Renewal Management</h3>
+            <p><b>Purpose:</b> List renewal leads, filter/search by client or renewal user, convert renewals to opportunities, mark not renewable, and reassign owners.</p>
+            <p><b>Navigation:</b> Renewals tab; routes <code>/renewals</code>, <code>/renewals/convert/:renewalLeadUUID</code>.</p>
+            <p><b>APIs:</b> renewal lead list, renewal lead opportunity action, owner reassign, master user search, KDS lead status/rejection reason.</p>
+            <p><b>KDS:</b> renewal lead status, not-renewable reason.</p>
+          </div>
+          <div class="tab-panel" data-panel="activity">
+            <h3>CRM Activities</h3>
+            <p><b>Purpose:</b> Schedule client activity, add joint users, update meeting outcomes, reschedule future meetings, and view list/calendar.</p>
+            <p><b>Navigation:</b> Activities tab; routes <code>/activities</code>, <code>/activities/create</code>, <code>/activities/edit/:activity_uuid</code>.</p>
+            <p><b>Business Flow:</b> Select client → portfolio auto-load → select/enter activity → select activity type/meeting mode → add joint users → schedule → later update outcome or reschedule.</p>
+            <p><b>APIs:</b> activities list/save, client search, portfolio list, common user search, KDS activity types/titles/meeting status/interests.</p>
+            <p><b>Rules:</b> Completed/closed activities cannot be updated. Reschedule date must be future and within three months.</p>
+          </div>
+          <div class="tab-panel" data-panel="crm">
+            <h3>CRM Old Data Migration</h3>
+            <p><b>Purpose:</b> Review old CRM migrated opportunity records, convert them into standard client/portfolio/opportunity data, or reject/discard records.</p>
+            <p><b>Navigation:</b> CRM tab; routes <code>/crm</code>, <code>/crm/convert/:migrationRowId</code>.</p>
+            <p><b>Business Flow:</b> List old records → select Convert or Discard → fetch specific migration row → prefill renewal-style conversion form → owner must be selected/confirmed → submit convert or reject.</p>
+            <p><b>APIs:</b> migration list, converter, user search, KDS for client/opportunity/portfolio fields.</p>
+          </div>
+          <div class="tab-panel" data-panel="reports">
+            <h3>Reports</h3>
+            <p><b>Purpose:</b> Request report generation, monitor status, and download completed report files.</p>
+            <p><b>Navigation:</b> Reports tab; route <code>/reports</code>.</p>
+            <p><b>Business Flow:</b> Select report type from KDS → choose date range → generate → report appears in list → download when status READY.</p>
+            <p><b>APIs:</b> master/get-report, master/save-report, KDS report type.</p>
+          </div>
+          <div class="tab-panel" data-panel="admin">
+            <h3>Administration and Legacy CRM</h3>
+            <p><b>Purpose:</b> User/role management, dealer/MISP setup, call queue, lead pool, assignment, data upload, reports, dashboards, target/TAT/leaderboard/performance views.</p>
+            <p><b>Navigation:</b> Legacy side/header menu routes such as <code>/userManagement</code>, <code>/role</code>, <code>/callqueue</code>, <code>/assignLeads</code>, <code>/dataupload</code>, <code>/tatMonitoring</code>, <code>/leaderBoard</code>, <code>/target</code>.</p>
+            <p><b>APIs:</b> legacy CRM endpoints under <code>/CRM/api/v1</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="pages" class="doc-section searchable">
+        <header><h2>9. Page Wise Documentation</h2></header>
+        <div class="section-body">
+          <table>
+            <thead><tr><th>Page</th><th>URL</th><th>Purpose</th><th>Key Fields</th><th>Buttons / Actions</th><th>Messages</th></tr></thead>
+            <tbody>
+              <tr><td>Login</td><td><code>/</code></td><td>User authentication, optional OTP.</td><td>Login type, email/SAP/user, password, OTP.</td><td>Login, Forgot password, Verify OTP, Back to login.</td><td>Invalid credentials, session expired, OTP errors.</td></tr>
+              <tr><td>Dashboard</td><td><code>/dashboard</code></td><td>Client app dashboard and navigation entry.</td><td>Date/filter cards, counts.</td><td>Navigate to clients/opportunities.</td><td>Loading/error states.</td></tr>
+              <tr><td>Clients List</td><td><code>/clients</code></td><td>List/search/filter clients.</td><td>Name, owner, type, vertical, city, approval status, active status.</td><td>New Client, filters, row view/edit/reassign.</td><td>No data, validation for filters.</td></tr>
+              <tr><td>Create/Edit Client</td><td><code>/clients/create</code>, <code>/clients/edit/:clientUUID</code></td><td>Create/update client master.</td><td>Client name/type/vertical, PAN/GST/CIN, contact, address, portfolio.</td><td>Save, Update, Add Contact, Add Portfolio, Cancel.</td><td>Client saved/updated success popup; field errors.</td></tr>
+              <tr><td>Client Detail</td><td><code>/clients/:clientUUID</code></td><td>View client profile and related data.</td><td>Client header, owner/co-owner, contacts, address, portfolios, opportunities.</td><td>Edit, back, add contact/portfolio where allowed.</td><td>View-only indicators.</td></tr>
+              <tr><td>Portfolios List</td><td><code>/portfolios</code></td><td>List/search/filter portfolios.</td><td>Client name, portfolio, vertical, product, sub-product, owner, opportunity counts.</td><td>Add Opportunity, Add Portfolio, filters, row actions.</td><td>No records/clear filters.</td></tr>
+              <tr><td>Portfolio Form</td><td><code>/clients/create/portfolio</code></td><td>Create/update portfolio/contact details.</td><td>Product, sub-product, contact, premium, brokerage, renewal date, business type.</td><td>Save, Cancel.</td><td>Validation errors, success dialog.</td></tr>
+              <tr><td>Opportunities List</td><td><code>/opportunities</code></td><td>List/search/filter opportunities.</td><td>Client, vertical, business type, product, owner, placement RM, premium, status/stage.</td><td>New Opportunity, filters, view workflow.</td><td>Breached records visually marked; no records.</td></tr>
+              <tr><td>Create Opportunity</td><td><code>/opportunities/create</code></td><td>Create opportunity linked to client/portfolio.</td><td>Client, portfolio, product/sub-product, business type, premium/brokerage.</td><td>Save, Cancel, View Opportunity/List/Dashboard.</td><td>Success/failure popup.</td></tr>
+              <tr><td>Opportunity Workflow</td><td><code>/opportunities/:opportunityUUID</code></td><td>View/update opportunity workflow.</td><td>Stage, status, reasons, comments, placement RM.</td><td>Update workflow, assign placement RM, mark lost, dashboard/list actions.</td><td>Success toast/popup, validation errors.</td></tr>
+              <tr><td>Renewals</td><td><code>/renewals</code></td><td>Renewal lead list and actions.</td><td>Client/user search, status, owner, product, renewal date.</td><td>Convert, not renewable, reassign, filters.</td><td>Confirmation and success messages.</td></tr>
+              <tr><td>Renewal Convert</td><td><code>/renewals/convert/:renewalLeadUUID</code></td><td>Convert renewal lead to opportunity.</td><td>Renewal-style prefilled client/portfolio/opportunity data.</td><td>Submit, cancel, back to renewals.</td><td>Success/failure messages.</td></tr>
+              <tr><td>Activities</td><td><code>/activities</code></td><td>List/calendar for client activities.</td><td>Search, filters, tabs: open/breached/today/upcoming/completed/all.</td><td>New Activity, filters, list/calendar toggle, edit activity.</td><td>Loader, no data, active filter chips.</td></tr>
+              <tr><td>Create/Update Activity</td><td><code>/activities/create</code>, <code>/activities/edit/:activity_uuid</code></td><td>Schedule/update activity and outcome.</td><td>Client, portfolio, activity, activity type, meeting mode, date/time, joint users, outcome.</td><td>Schedule Activity, Save Update, Cancel.</td><td>Activity created/updated popup; validation near fields.</td></tr>
+              <tr><td>CRM</td><td><code>/crm</code></td><td>Old CRM migration records list.</td><td>Client, product, sub-product, vertical, created by, branch, renewal date, status.</td><td>Convert, Discard.</td><td>Reject confirmation/success.</td></tr>
+              <tr><td>CRM Convert</td><td><code>/crm/convert/:migrationRowId</code></td><td>Convert old migration row.</td><td>Owner details, client, portfolio, opportunity, financials.</td><td>Convert, Cancel, Back to CRM.</td><td>Owner selection mandatory; validation errors.</td></tr>
+              <tr><td>Reports</td><td><code>/reports</code></td><td>Generate and download reports.</td><td>Report type KDS, from date, to date, report list status/file.</td><td>New Report, Generate Excel, Refresh Status, Download.</td><td>Report generation request, download preparing.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="filters" class="doc-section searchable">
+        <header><h2>10. Filter Documentation</h2></header>
+        <div class="section-body">
+          <table>
+            <thead><tr><th>Page</th><th>Filter</th><th>Control</th><th>Source</th><th>Default / Rules</th></tr></thead>
+            <tbody>
+              <tr><td>Clients</td><td>Search</td><td>Text</td><td>Client list API search</td><td>Max 50, sanitized.</td></tr>
+              <tr><td>Clients</td><td>Client Name</td><td>Searchable selection</td><td><code>/clients/check</code></td><td>Filter source; sends client name/uuid.</td></tr>
+              <tr><td>Clients</td><td>Type, Vertical, Owner, Status, Active, Pincode, City, Date Range</td><td>Dropdown/text/date</td><td>KDS, master user, list API filters</td><td>Apply/Clear All, chips.</td></tr>
+              <tr><td>Opportunities</td><td>Search, Client, Owner, Placement RM</td><td>Text/searchable selection</td><td>Client check, master user</td><td>Debounced search; unselected typed values block apply.</td></tr>
+              <tr><td>Opportunities</td><td>Product/Sub Product, Business Type, Vertical, Status, Stage</td><td>Dropdown</td><td>KDS</td><td>Sub-product depends on product where parent data exists.</td></tr>
+              <tr><td>Portfolios</td><td>Search, Client, Owner, Product/Sub-product, Type, Status, Client Type, Vertical</td><td>Text/search/dropdown</td><td>Client check, KDS, user master</td><td>Apply/Clear All, chips.</td></tr>
+              <tr><td>Renewals</td><td>Client</td><td>Searchable selection</td><td><code>/master/user</code> with <code>RENEWAL_CLIENTS</code></td><td>Search after 2 chars.</td></tr>
+              <tr><td>Renewals</td><td>Renewal User</td><td>Searchable selection</td><td><code>/master/user</code> with <code>RENEWAL_USERS</code></td><td>Shows name/supporting info.</td></tr>
+              <tr><td>Renewals</td><td>Status/date/owner/product related filters</td><td>Dropdown/text/date</td><td>KDS/list API</td><td>Basic and advanced filter tabs.</td></tr>
+              <tr><td>Activities</td><td>Client Name</td><td>Searchable selection</td><td>Client check/list pattern</td><td>At least 2 chars.</td></tr>
+              <tr><td>Activities</td><td>Activity Type</td><td>Dropdown</td><td>KDS <code>client_activity/activity_type/activity_type</code></td><td>Apply/Clear All, chips.</td></tr>
+              <tr><td>Activities</td><td>Scheduled From/To</td><td>Date picker</td><td>Activity list filters</td><td>From cannot be later than To.</td></tr>
+              <tr><td>Activities</td><td>User</td><td>Searchable selection</td><td>Master user search</td><td>Search after 2 chars.</td></tr>
+              <tr><td>Activities</td><td>Sort by Schedule Date</td><td>Dropdown</td><td>Local/API filter</td><td>Ascending/Descending; preserved across list/calendar.</td></tr>
+              <tr><td>CRM</td><td>Search</td><td>Text</td><td>Migration list API</td><td>Server-side search.</td></tr>
+              <tr><td>Reports</td><td>Report Type</td><td>Autocomplete/dropdown</td><td>KDS <code>report/report/report</code></td><td>Required.</td></tr>
+              <tr><td>Reports</td><td>From Date / To Date</td><td>Date picker</td><td>Report generate/list filters</td><td>From cannot be after To.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="validations" class="doc-section searchable">
+        <header><h2>11. Field Validations</h2></header>
+        <div class="section-body">
+          <h3>Reusable Patterns</h3>
+          <table><thead><tr><th>Field Type</th><th>Rule</th></tr></thead><tbody>
+            <tr><td>Email</td><td>Standard <code>name@domain.tld</code> pattern, max 255.</td></tr>
+            <tr><td>Mobile</td><td>10 digits, first digit 1-9; Indian mobile pattern 6-9 for specific rules.</td></tr>
+            <tr><td>PAN</td><td><code>AAAAA9999A</code>, max 10.</td></tr>
+            <tr><td>GSTIN</td><td>15-character GSTIN pattern.</td></tr>
+            <tr><td>CIN</td><td>21-character CIN pattern.</td></tr>
+            <tr><td>Pincode</td><td>6 digits.</td></tr>
+            <tr><td>Name</td><td>Letters, spaces, dot.</td></tr>
+            <tr><td>Amount</td><td>Decimal up to 2 places.</td></tr>
+            <tr><td>Brokerage</td><td>Decimal up to 2 places; greater than 0 and less than 100 where treated as percentage.</td></tr>
+            <tr><td>Policy Number</td><td>Uppercase alphanumeric plus hyphen.</td></tr>
+            <tr><td>OTP</td><td>Exactly 6 digits.</td></tr>
+            <tr><td>SAP</td><td>8 digits for user form; login allows up to 10 sanitized digits.</td></tr>
+          </tbody></table>
+          <h3>Module Rules</h3>
+          <table><thead><tr><th>Screen</th><th>Mandatory Fields</th><th>Conditional / Business Validations</th></tr></thead><tbody>
+            <tr><td>Client Form</td><td>Client name, client type, vertical, pincode, city, state, primary contact name/mobile/email, at least one portfolio.</td><td>PAN/GSTIN/CIN format when present; address sanitization; duplicate client check.</td></tr>
+            <tr><td>Portfolio Form</td><td>Product, sub-product, contact person/mobile/email, expected premium, brokerage, renewal date, business type.</td><td>Policy fields and insurer may be required for renewal/rollover flows; email/mobile/amount checks.</td></tr>
+            <tr><td>Opportunity Create</td><td>Client, portfolio/product details, business-related required fields.</td><td>Client/portfolio may be locked when launched from context.</td></tr>
+            <tr><td>Activity Create</td><td>Client, activity, activity type, meeting mode, schedule date/time.</td><td>Activity accepts selected KDS title or manual text; payload sends text only.</td></tr>
+            <tr><td>Activity Update</td><td>Activity outcome fields, client interest, meeting status, remarks.</td><td>Completed/closed activity cannot update. If reschedule selected, new date/time mandatory and date must be future within 3 months.</td></tr>
+            <tr><td>Renewal Convert / CRM Convert</td><td>Renewal-style client, portfolio, owner, opportunity fields.</td><td>CRM owner must be explicitly changed/selected because migrated owner may be inactive.</td></tr>
+            <tr><td>User Management</td><td>SAP, name, mobile, email, reporting manager, department, role.</td><td>SAP exactly 8 digits; alternate mobile format if entered.</td></tr>
+            <tr><td>Reports</td><td>Report type, from date, to date.</td><td>From date cannot be later than To date.</td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <section id="kds" class="doc-section searchable">
+        <header><h2>12. KDS / Master Data Documentation</h2></header>
+        <div class="section-body">
+          <p>All KDS calls use <code>/app-service(-v2)/master/kds</code> with <code>key_module</code>, <code>key_source</code>, and <code>key_name</code>. Response rows normalize to <code>code</code>, <code>value</code>, <code>parentCode</code>.</p>
+          <table>
+            <thead><tr><th>KDS Name</th><th>Module</th><th>Source</th><th>Name</th><th>Dependent Screens</th><th>Parent/Child</th></tr></thead>
+            <tbody>
+              <tr><td>Client Type</td><td>client</td><td>type</td><td>type</td><td>Client form, filters</td><td>No</td></tr>
+              <tr><td>Client Vertical</td><td>client</td><td>vertical</td><td>vertical</td><td>Client, Portfolio, Opportunity, CRM Convert</td><td>No</td></tr>
+              <tr><td>Client Owner Filter</td><td>client</td><td>filter</td><td>owner</td><td>Client/Portfolio filters</td><td>No</td></tr>
+              <tr><td>Approval Status</td><td>client</td><td>approval</td><td>status</td><td>Client list/filter</td><td>No</td></tr>
+              <tr><td>Approval Reason</td><td>client</td><td>rejection</td><td>reason</td><td>Client approval rejection</td><td>No</td></tr>
+              <tr><td>Product</td><td>opportunity</td><td>product</td><td>product</td><td>Portfolio, Opportunity, filters</td><td>Parent for sub-product</td></tr>
+              <tr><td>Sub Product</td><td>opportunity</td><td>sub_product</td><td>sub_product</td><td>Portfolio, Opportunity, filters</td><td>Child of product when parent_code populated</td></tr>
+              <tr><td>Previous Insurer</td><td>opportunity</td><td>insurer</td><td>insurer</td><td>Portfolio/CRM/Renewal conversion</td><td>No</td></tr>
+              <tr><td>Business Type</td><td>opportunity</td><td>type</td><td>type</td><td>Portfolio/Opportunity/CRM conversion</td><td>No</td></tr>
+              <tr><td>Opportunity Status</td><td>opportunity</td><td>status</td><td>status</td><td>Opportunity filters</td><td>No</td></tr>
+              <tr><td>Workflow Stage</td><td>opportunity</td><td>filter</td><td>stage</td><td>Opportunity filters</td><td>No</td></tr>
+              <tr><td>Placement RM</td><td>opportunity</td><td>filter</td><td>placement_rm</td><td>Opportunity filters</td><td>No</td></tr>
+              <tr><td>Stage Status</td><td>workflow</td><td>stages</td><td>{stageCode}</td><td>Opportunity workflow</td><td>Dependent on workflow stage</td></tr>
+              <tr><td>Delay Reason</td><td>workflow</td><td>delay</td><td>{stageCode}</td><td>Opportunity workflow</td><td>Dependent on workflow stage</td></tr>
+              <tr><td>Won Reason</td><td>workflow</td><td>won</td><td>CLIENT_REVIEW</td><td>Opportunity workflow</td><td>No</td></tr>
+              <tr><td>Loss Reason</td><td>workflow</td><td>loss</td><td>CLIENT_REVIEW</td><td>Opportunity workflow</td><td>No</td></tr>
+              <tr><td>Renewal Lead Status</td><td>renewal</td><td>lead_status</td><td>status</td><td>Renewal list/filter</td><td>No</td></tr>
+              <tr><td>Not Renewable Reason</td><td>renewal</td><td>rejection</td><td>reason</td><td>Renewals</td><td>No</td></tr>
+              <tr><td>Meeting Mode</td><td>client_activity</td><td>meeting_mode</td><td>meeting_mode</td><td>Activities</td><td>No</td></tr>
+              <tr><td>Activity Type</td><td>client_activity</td><td>activity_type</td><td>activity_type</td><td>Activities</td><td>No</td></tr>
+              <tr><td>Activity Title</td><td>client_activity</td><td>activity_type</td><td>title</td><td>Create Activity activity textbox/autocomplete</td><td>No</td></tr>
+              <tr><td>Meeting Status</td><td>client_activity</td><td>meeting_status</td><td>meeting_status</td><td>Activity outcome/update</td><td>No</td></tr>
+              <tr><td>Client Interest</td><td>client_activity</td><td>interest</td><td>client_interest</td><td>Activity outcome/update</td><td>No</td></tr>
+              <tr><td>Report Type</td><td>report</td><td>report</td><td>report</td><td>Generate Report</td><td>No</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="business-rules" class="doc-section searchable">
+        <header><h2>13. Business Rules</h2></header>
+        <div class="section-body">
+          <table><thead><tr><th>Module</th><th>Rule</th></tr></thead><tbody>
+            <tr><td>Client</td><td>Client name/type/vertical and primary contact/address fields are mandatory. Duplicate/similar client checks are performed using client check API.</td></tr>
+            <tr><td>Portfolio</td><td>Product and sub-product are KDS-driven; sub-product may depend on product parent_code. Premium/brokerage values are numeric editable fields.</td></tr>
+            <tr><td>Opportunity</td><td>Breached opportunity records are visually marked with a red inset indicator. Placement RM assignment shows immediate success feedback.</td></tr>
+            <tr><td>Workflow</td><td>Stage status options depend on current stage. Delay/loss/won reasons are KDS-driven and conditional.</td></tr>
+            <tr><td>Renewals</td><td>Renewal leads can be converted or marked not renewable with reason. Client and renewal user filters use searchable master user APIs.</td></tr>
+            <tr><td>Activities</td><td>Completed/closed activities cannot be rescheduled or updated. Reschedule date must be future and within 3 months. Activity title sends text value only.</td></tr>
+            <tr><td>CRM Migration</td><td>Migration rows are incomplete legacy data; conversion form prefills available data but requires editable completion. Owner section requires explicit confirmation/change.</td></tr>
+            <tr><td>Reports</td><td>Report generation requires report type and valid date range. Completed reports expose download action.</td></tr>
+            <tr><td>Security</td><td>Payload encryption flag routes client app APIs through <code>/app-service-v2</code>. 401 means session expired and forces login.</td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <section id="reports" class="doc-section searchable">
+        <header><h2>14. Reports Documentation</h2></header>
+        <div class="section-body">
+          <table>
+            <thead><tr><th>Report</th><th>Purpose</th><th>Filters</th><th>API / SP</th><th>Output</th><th>Schedule</th></tr></thead>
+            <tbody>
+              <tr><td>KDS-driven Report Type</td><td>User selects report from KDS and requests Excel generation.</td><td>Report Type, From Date, To Date; optional client vertical/product/placement filters supported by service helper.</td><td><code>/master/save-report</code>, list via <code>/master/get-report</code>. Stored procedure unknown.</td><td>Excel/file URL when status READY.</td><td>On demand from UI.</td></tr>
+              <tr><td>Legacy Dashboard Reports</td><td>CRM dashboards and downloads.</td><td>Dashboard/date/user/dealer context.</td><td>Legacy <code>/reportsOnLoad</code>, <code>/reportsData</code>, <code>/reportsDownload</code>, <code>/downloadDashboardExcel</code>.</td><td>Excel/download.</td><td>On demand.</td></tr>
+              <tr><td>TAT/Target/Performance Downloads</td><td>Operational reporting for TAT, targets, leaderboards, performance.</td><td>Role/date/business filters.</td><td>Legacy download endpoints.</td><td>Excel.</td><td>On demand.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="schedulers" class="doc-section searchable">
+        <header><h2>15. Scheduler Documentation</h2></header>
+        <div class="section-body">
+          <p><span class="flag warn">No scheduler source is present in the frontend repository.</span> Report generation likely runs asynchronously after <code>/master/save-report</code>, with UI polling/refreshing report status through <code>/master/get-report</code>. Backend scheduler/job implementation, cron timing, failure retries, and tables must be obtained from backend/ops teams.</p>
+          <table><thead><tr><th>Job</th><th>Trigger</th><th>Evidence</th><th>Failure Handling</th></tr></thead><tbody>
+            <tr><td>Report generation</td><td>User-generated request</td><td>Report list has Processing/Ready/Failed statuses.</td><td>UI displays failed status; backend retry unknown.</td></tr>
+            <tr><td>Session expiry</td><td>Frontend timer and 401 responses</td><td>Client-side job/timer in App.jsx.</td><td>Logout, purge state, redirect login.</td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <section id="roles" class="doc-section searchable">
+        <header><h2>16. Role & Permission Matrix</h2></header>
+        <div class="section-body">
+          <p>Frontend uses role/user data and <code>FeatureAccess</code> from authentication response. Exact backend permission matrix must be validated with role management configuration.</p>
+          <table>
+            <thead><tr><th>Role / User Group</th><th>Menus</th><th>View</th><th>Create</th><th>Edit</th><th>Approve</th><th>Export</th></tr></thead>
+            <tbody>
+              <tr><td>Sales RM / MIBL User</td><td>Dashboard, Clients, Portfolios, Opportunities, Renewals, Activities, CRM, Reports depending feature access</td><td>Yes</td><td>Yes where permitted</td><td>Yes own/assigned records</td><td>Conditional</td><td>Reports if permitted</td></tr>
+              <tr><td>Manager</td><td>Manager dashboards, client app tabs, assignment workflows</td><td>Yes</td><td>Conditional</td><td>Conditional</td><td>Conditional</td><td>Yes if permitted</td></tr>
+              <tr><td>Placement Team</td><td>Opportunity/workflow focused; client/CRM tab restrictions noted in code changes</td><td>Limited</td><td>Limited</td><td>Placement workflow</td><td>No unless configured</td><td>Conditional</td></tr>
+              <tr><td>Admin</td><td>User management, role management, setup, data upload, system configuration</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Role dependent</td><td>Yes</td></tr>
+              <tr><td>Dealer / Legacy CRM User</td><td>Dealer/MISP, call queue, customer search depending login type</td><td>Conditional</td><td>Conditional</td><td>Conditional</td><td>No</td><td>Conditional</td></tr>
+              <tr><td>Support/Audit</td><td>Usually read-only dashboards/reports</td><td>Expected</td><td>No</td><td>No</td><td>No</td><td>Conditional</td></tr>
+            </tbody>
+          </table>
+          <p><span class="flag risk">Control note</span> Hidden menu controls are not sufficient authorization. Backend must enforce all view/create/edit/delete/approve/export permissions.</p>
+        </div>
+      </section>
+
+      <section id="integrations" class="doc-section searchable">
+        <header><h2>17. Integration Matrix</h2></header>
+        <div class="section-body">
+          <table>
+            <thead><tr><th>System</th><th>Direction</th><th>Protocol</th><th>Authentication</th><th>Purpose</th><th>Owner</th></tr></thead>
+            <tbody>
+              <tr><td>CRM API</td><td>Frontend → Backend</td><td>HTTPS JSON</td><td>Login token/encrypted payload</td><td>Auth, legacy CRM, lead, admin, reports.</td><td>MIBL backend team</td></tr>
+              <tr><td>App Service</td><td>Frontend → Backend</td><td>HTTPS JSON</td><td>Encrypted auth metadata when enabled</td><td>Client app domain APIs.</td><td>App-service backend team</td></tr>
+              <tr><td>App Service v2</td><td>Frontend → Backend</td><td>HTTPS encrypted JSON</td><td>Encrypted payload + authorization header</td><td>Encrypted client app APIs.</td><td>App-service backend team</td></tr>
+              <tr><td>KDS Master</td><td>Frontend → Backend</td><td>HTTPS JSON</td><td>Same as app-service</td><td>Dropdown/master data.</td><td>Master data team</td></tr>
+              <tr><td>Email OTP</td><td>Backend → Email provider</td><td>Unknown</td><td>Backend-owned</td><td>Generate and verify login OTP.</td><td>Backend/Infra</td></tr>
+              <tr><td>EBM / Policy Auth</td><td>CRM API → External</td><td>HTTPS JSON</td><td>Backend token</td><td>Quote modification and policy authentication.</td><td>External integration team</td></tr>
+              <tr><td>Cloudflare/WAF</td><td>Browser ↔ Edge ↔ Origin</td><td>HTTPS</td><td>Cloudflare controls/cookies</td><td>WAF, TLS, edge routing.</td><td>Infrastructure/security</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="errors" class="doc-section searchable">
+        <header><h2>18. Error Handling</h2></header>
+        <div class="section-body">
+          <table><thead><tr><th>Error Type</th><th>Handling</th><th>User Experience</th></tr></thead><tbody>
+            <tr><td>API 401</td><td>Central session expiry handler clears state, broadcasts logout, redirects to login.</td><td>Toast: “Session expired”.</td></tr>
+            <tr><td>API business failure</td><td>Service helper throws message from response <code>message</code> or <code>status_message</code>.</td><td>Toast, inline form error, or modal depending screen.</td></tr>
+            <tr><td>Validation error</td><td>Client-side required/format checks before submit.</td><td>Error near field, field focus/scroll on activity form.</td></tr>
+            <tr><td>Encrypted response failure</td><td>Decrypt helper throws if invalid payload/AES-GCM auth failure.</td><td>Request fails and screen shows generic/API error.</td></tr>
+            <tr><td>Report processing</td><td>Status classes: Ready, Processing, Failed/Error.</td><td>Processing indicator, failed label, download only when ready.</td></tr>
+            <tr><td>Scheduler/database errors</td><td>Not visible in frontend.</td><td>Backend should expose meaningful status/message.</td></tr>
+          </tbody></table>
+        </div>
+      </section>
+
+      <section id="support" class="doc-section searchable">
+        <header><h2>19. Operations & Support</h2></header>
+        <div class="section-body">
+          <table>
+            <thead><tr><th>Area</th><th>Recommendation / Known Behavior</th></tr></thead>
+            <tbody>
+              <tr><td>Frontend logs</td><td>Browser console errors and network traces. Add centralized client error logging for production support.</td></tr>
+              <tr><td>Backend logs</td><td>Tomcat/application logs should be monitored for 4xx/5xx, encryption failures, auth failures, report job errors.</td></tr>
+              <tr><td>Health checks</td><td>Check static app availability plus <code>/CRM/api/v1/authCheck</code>, <code>/app-service/master/kds</code>, <code>/app-service-v2/master/kds</code>, report and activity endpoints.</td></tr>
+              <tr><td>Backup/Restore</td><td>Not in frontend. DB backup, artifact backup, and config backup must be documented by infra/backend teams.</td></tr>
+              <tr><td>Alerts</td><td>Recommended alerts for API latency, 401 spike, 5xx spike, report failures, OTP failures, database connectivity, Cloudflare WAF blocks.</td></tr>
+              <tr><td>Batch jobs</td><td>Report generation backend job suspected; obtain job inventory.</td></tr>
+              <tr><td>Support Runbook</td><td>Validate user role/FeatureAccess, check route encryption/spa fallback, confirm app-service-v2 encryption flag, inspect network response and logs.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="appendix" class="doc-section searchable">
+        <header><h2>20. Appendix</h2></header>
+        <div class="section-body">
+          <h3>Glossary and Acronyms</h3>
+          <table><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+            <tr><td>KDS</td><td>Key Data Store / master dropdown data exposed by <code>/master/kds</code>.</td></tr>
+            <tr><td>RM</td><td>Relationship Manager.</td></tr>
+            <tr><td>MIBL</td><td>Mahindra Insurance Brokers Limited.</td></tr>
+            <tr><td>CRM</td><td>Customer Relationship Management.</td></tr>
+            <tr><td>UAT</td><td>User Acceptance Testing environment.</td></tr>
+            <tr><td>VAPT</td><td>Vulnerability Assessment and Penetration Testing.</td></tr>
+            <tr><td>SPA</td><td>Single Page Application.</td></tr>
+            <tr><td>EBM</td><td>External business module/integration referenced by legacy quote APIs.</td></tr>
+          </tbody></table>
+          <h3>Dependencies</h3>
+          <p>React, Vite, MUI, React Router, Redux Toolkit, Redux Persist, TanStack Query, Axios, CryptoJS, node-forge, charting libraries, xlsx, date libraries.</p>
+          <h3>References</h3>
+          <ul>
+            <li><code>package.json</code> for dependencies and scripts.</li>
+            <li><code>src/App.jsx</code> for route map and session lifecycle.</li>
+            <li><code>src/clientApp/config/apiEndpoints.js</code> for endpoint registry.</li>
+            <li><code>src/clientApp/config/kdsFields.js</code> for KDS registry.</li>
+            <li><code>src/clientApp/config/validation/*.js</code>, <code>patterns.js</code>, <code>fieldRules.js</code> for validation rules.</li>
+            <li><code>src/clientApp/services/api.jsx</code> and <code>src/services/api.jsx</code> for API usage.</li>
+          </ul>
+          <h3>Contact Matrix</h3>
+          <table><thead><tr><th>Role</th><th>Suggested Owner</th><th>Responsibility</th></tr></thead><tbody>
+            <tr><td>Business Owner</td><td>Mahindra Insurance business/product owner</td><td>Process validation, approvals, prioritization.</td></tr>
+            <tr><td>Frontend Owner</td><td>React/M-BizDesk development team</td><td>UI, validations, route/security client behavior, build artifacts.</td></tr>
+            <tr><td>Backend Owner</td><td>CRM/app-service team</td><td>API contracts, auth, encryption, database writes, schedulers.</td></tr>
+            <tr><td>Infrastructure Owner</td><td>Infra/DevOps</td><td>Tomcat/web server, DNS, Cloudflare/WAF, deployment, monitoring.</td></tr>
+            <tr><td>Security Owner</td><td>Security/VAPT team</td><td>Headers, CORS, TLS, vulnerability closure evidence.</td></tr>
+            <tr><td>Support Team</td><td>Production support</td><td>Incident triage, logs, health checks, escalation.</td></tr>
+          </tbody></table>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+  if (window.mermaid) {
+    mermaid.initialize({ startOnLoad: true, securityLevel: 'loose', theme: 'default' });
+  }
+
+  document.querySelectorAll('.tabs').forEach((tabs) => {
+    tabs.addEventListener('click', (event) => {
+      const button = event.target.closest('.tab-btn');
+      if (!button) return;
+      const target = button.dataset.tab;
+      const root = tabs.closest('.section-body') || tabs.parentElement;
+      root.querySelectorAll('.tab-btn').forEach((item) => item.classList.toggle('active', item === button));
+      root.querySelectorAll('.tab-panel').forEach((panel) => panel.classList.toggle('active', panel.dataset.panel === target));
+    });
+  });
+
+  const searchInput = document.getElementById('portalSearch');
+  const searchableSections = [...document.querySelectorAll('.searchable')];
+  searchInput.addEventListener('input', () => {
+    const query = searchInput.value.trim().toLowerCase();
+    searchableSections.forEach((section) => {
+      const match = !query || section.innerText.toLowerCase().includes(query);
+      section.classList.toggle('search-hidden', !match);
+    });
+  });
+
+  const navLinks = [...document.querySelectorAll('#sideNav a')];
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      navLinks.forEach((link) => link.classList.toggle('active', link.getAttribute('href') === '#' + entry.target.id));
+    });
+  }, { rootMargin: '-35% 0px -60% 0px' });
+  searchableSections.forEach((section) => observer.observe(section));
+</script>
+</body>
+</html>
